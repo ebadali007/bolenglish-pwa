@@ -1,31 +1,55 @@
-const CACHE_NAME = 'bolenglish-shell-v1';
-const APP_SHELL = [
+const CACHE_NAME = '__BOLENGLISH_CACHE_NAME__';
+const FONT_CACHE = 'bolenglish-fonts-v1';
+
+const PRECACHE_URLS = /* __PRECACHE_START__ */ [
   './',
   './index.html',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-];
+] /* __PRECACHE_END__ */;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).catch(() => {})
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          PRECACHE_URLS.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' })).catch(() => {})
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((oldKey) => caches.delete(oldKey))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter(
+              (key) =>
+                key.startsWith('bolenglish-') &&
+                key !== CACHE_NAME &&
+                key !== FONT_CACHE
+            )
+            .map((oldKey) => caches.delete(oldKey))
+        )
       )
-    )
+      .then(() => self.clients.claim())
+      .then(() =>
+        self.clients.matchAll({ type: 'window' }).then((clients) => {
+          clients.forEach((client) => {
+            client.postMessage({ type: 'OFFLINE_READY' });
+          });
+        })
+      )
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -33,33 +57,59 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
 
-  // Network-first for navigation / HTML requests so updates arrive quickly.
-  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+  // Cache Google Fonts stylesheets & font files for full offline typography
+  if (
+    url.origin === 'https://fonts.googleapis.com' ||
+    url.origin === 'https://fonts.gstatic.com'
+  ) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-          return response;
+      caches.open(FONT_CACHE).then((cache) =>
+        cache.match(request).then((cached) => {
+          const networkFetch = fetch(request)
+            .then((response) => {
+              if (response && response.ok) {
+                cache.put(request, response.clone()).catch(() => {});
+              }
+              return response;
+            })
+            .catch(() => cached);
+          return cached || networkFetch;
         })
-        .catch(() => caches.match(request).then((res) => res || caches.match('./index.html')))
+      )
     );
     return;
   }
 
-  // Cache-first with background refresh for static assets.
+  if (url.origin !== self.location.origin) return;
+
+  // Navigation requests: network-first, falling back to cached index.html offline
+  if (
+    request.mode === 'navigate' ||
+    request.headers.get('accept')?.includes('text/html')
+  ) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          }
+          return response;
+        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then((res) => res || caches.match('./index.html') || caches.match('./'))
+        )
+    );
+    return;
+  }
+
+  // Same-origin static assets (JS, CSS, icons, manifest): cache-first for fast offline loading
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) {
-        fetch(request)
-          .then((response) => {
-            if (response && response.ok) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, response)).catch(() => {});
-            }
-          })
-          .catch(() => {});
         return cached;
       }
 
@@ -71,7 +121,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => new Response('', { status: 503, statusText: 'Offline' }));
+        .catch(() => caches.match('./index.html'));
     })
   );
 });

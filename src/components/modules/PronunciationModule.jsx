@@ -6,9 +6,11 @@ import {
   MicOff,
   Repeat,
   Square,
+  WifiOff,
 } from 'lucide-react';
 import { PRONUNCIATION_WORDS } from '../../data/pronunciationData.js';
 import { useProgress } from '../../context/ProgressContext.jsx';
+import { useOfflinePwa } from '../../hooks/useOfflinePwa.js';
 import {
   evaluatePronunciation,
   isSpeechRecognitionSupported,
@@ -31,6 +33,7 @@ export function PronunciationModule({ initialItemId }) {
   const shadowTimerRef = useRef(null);
 
   // Recording / SpeechRecognition state
+  const { isOnline } = useOfflinePwa();
   const micSupported = isSpeechRecognitionSupported();
   const [isRecording, setIsRecording] = useState(false);
   const [interimText, setInterimText] = useState('');
@@ -292,6 +295,15 @@ export function PronunciationModule({ initialItemId }) {
               </button>
             )}
           </div>
+
+          {!isOnline && (
+            <div className="rounded-xl bg-amber-500/15 border border-amber-400/40 p-3.5 flex items-start gap-2.5 text-xs text-amber-100">
+              <WifiOff className="h-4 w-4 shrink-0 mt-0.5 text-amber-300" />
+              <span>
+                Aap abhi <strong>Offline</strong> hain: Chrome ka live mic speech check internet maangta hai. Tab tak upar <strong>Slow / Normal Audio</strong> aur <strong>Shadowing Mode</strong> 100% offline chal rahe hain!
+              </span>
+            </div>
+          )}
 
           {!micSupported && (
             <div className="rounded-xl bg-amber-500/15 border border-amber-400/40 p-3.5 flex items-start gap-2.5 text-xs text-amber-100">

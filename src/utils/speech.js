@@ -29,7 +29,15 @@ function pickEnglishVoice() {
   const voices = loadVoices();
   if (!voices.length) return null;
 
-  const preferred = [
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+
+  const offlinePreferred = [
+    (v) => v.localService && v.lang === 'en-US',
+    (v) => v.localService && v.lang === 'en-GB',
+    (v) => v.localService && v.lang.toLowerCase().startsWith('en'),
+  ];
+
+  const onlinePreferred = [
     (v) => v.name.toLowerCase().includes('google us english'),
     (v) => v.name.toLowerCase().includes('samantha') || v.name.toLowerCase().includes('aria'),
     (v) => v.lang === 'en-US' && v.localService,
@@ -37,6 +45,8 @@ function pickEnglishVoice() {
     (v) => v.lang === 'en-GB',
     (v) => v.lang.toLowerCase().startsWith('en'),
   ];
+
+  const preferred = isOffline ? [...offlinePreferred, ...onlinePreferred] : onlinePreferred;
 
   for (const matcher of preferred) {
     const found = voices.find(matcher);

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Download,
   Flame,
   Headphones,
   Layers,
@@ -18,9 +19,12 @@ import {
   Sparkles,
   SpellCheck2,
   Target,
+  WifiOff,
   Zap,
 } from 'lucide-react';
 import { useProgress } from '../context/ProgressContext.jsx';
+import { useOfflinePwa } from '../hooks/useOfflinePwa.js';
+import { OfflineInstallModal } from './layout/OfflineInstallModal.jsx';
 import { GRAMMAR_LESSONS } from '../data/grammarData.js';
 import { VOCAB_WORDS } from '../data/vocabData.js';
 import { CONVERSATIONS } from '../data/conversationsData.js';
@@ -39,6 +43,8 @@ export function Dashboard({ onNavigate }) {
     lastVisited,
   } = useProgress();
   const [showAllDays, setShowAllDays] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const { isOnline, offlineReady, canInstall, promptInstall, isStandalone, isIOS } = useOfflinePwa();
 
   const grammarDone = completedLessons.filter((id) => id.startsWith('grammar:')).length;
   const convDone = completedLessons.filter((id) => id.startsWith('conv:')).length;
@@ -158,6 +164,57 @@ export function Dashboard({ onNavigate }) {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Mobile Offline Ready Banner */}
+      <section className="rounded-2xl bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-teal-900/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+            {isOnline && !offlineReady ? (
+              <Download className="h-5 w-5" />
+            ) : (
+              <WifiOff className="h-5 w-5" />
+            )}
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                Mobile Offline Mode
+              </h2>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  offlineReady
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300'
+                    : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
+                }`}
+              >
+                {offlineReady ? 'Offline Ready ✓' : 'Ready to Install'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              {isStandalone
+                ? 'App phone par installed hai — Wi-Fi/Data band hone par bhi saare lessons chalte hain.'
+                : 'Ek baar "Add to Home Screen" kar lein, phir poori app bina internet ke chalegi!'}
+            </p>
+          </div>
+        </div>
+        {!isStandalone && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (canInstall) {
+                const ok = await promptInstall();
+                if (!ok) setShowInstallModal(true);
+              } else {
+                setShowInstallModal(true);
+              }
+            }}
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {canInstall ? 'Install App' : 'Offline Guide'}
+          </button>
+        )}
       </section>
 
       {/* Stats Grid */}
@@ -350,6 +407,15 @@ export function Dashboard({ onNavigate }) {
           )}
         </button>
       </section>
+
+      <OfflineInstallModal
+        open={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+        canInstall={canInstall}
+        onInstall={promptInstall}
+        isIOS={isIOS}
+        offlineReady={offlineReady}
+      />
     </div>
   );
 }

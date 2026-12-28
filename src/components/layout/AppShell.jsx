@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BookOpen,
   BookMarked,
+  Download,
   Flame,
   Headphones,
   Home,
@@ -15,9 +16,12 @@ import {
   Sparkles,
   SpellCheck2,
   Sun,
+  WifiOff,
   Zap,
 } from 'lucide-react';
 import { useProgress } from '../../context/ProgressContext.jsx';
+import { useOfflinePwa } from '../../hooks/useOfflinePwa.js';
+import { OfflineInstallModal } from './OfflineInstallModal.jsx';
 
 export const NAV_MODULES = [
   { id: 'home', label: 'Home', urdu: 'Dashboard', icon: Home, group: 'core' },
@@ -43,10 +47,21 @@ const MOBILE_GROUPS = [
 
 export function AppShell({ activeModule, onNavigate, children }) {
   const { displayStreak, theme, toggleTheme, dueWordIds } = useProgress();
+  const { isOnline, offlineReady, canInstall, promptInstall, isStandalone, isIOS } = useOfflinePwa();
+  const [installModalOpen, setInstallModalOpen] = useState(false);
 
   const currentGroup = MOBILE_GROUPS.find((g) => g.modules.includes(activeModule)) || MOBILE_GROUPS[0];
   const showMobileSubNav = currentGroup.modules.length > 1;
   const subNavItems = NAV_MODULES.filter((m) => currentGroup.modules.includes(m.id));
+
+  const handleInstallClick = async () => {
+    if (canInstall) {
+      const accepted = await promptInstall();
+      if (!accepted) setInstallModalOpen(true);
+    } else {
+      setInstallModalOpen(true);
+    }
+  };
 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100">
@@ -161,6 +176,17 @@ export function AppShell({ activeModule, onNavigate, children }) {
             </div>
 
             <div className="flex items-center gap-2">
+              {!isStandalone && (
+                <button
+                  type="button"
+                  onClick={handleInstallClick}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] sm:text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span className="hidden xs:inline sm:inline">Install Offline</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => onNavigate('revise', { tab: 'search' })}
@@ -189,6 +215,14 @@ export function AppShell({ activeModule, onNavigate, children }) {
               </button>
             </div>
           </div>
+
+          {/* Offline Mode Strip */}
+          {!isOnline && (
+            <div className="bg-amber-50 dark:bg-amber-950/60 border-t border-amber-200/80 dark:border-amber-800/70 px-4 py-1.5 text-center text-[11px] font-bold text-amber-900 dark:text-amber-200 flex items-center justify-center gap-1.5">
+              <WifiOff className="h-3.5 w-3.5 shrink-0" />
+              <span>Offline Mode — Bina internet ke saare lessons aur progress chal rahe hain!</span>
+            </div>
+          )}
 
           {/* Mobile Group Sub-Navigation Pills */}
           {showMobileSubNav && (
@@ -261,6 +295,15 @@ export function AppShell({ activeModule, onNavigate, children }) {
           })}
         </div>
       </nav>
+
+      <OfflineInstallModal
+        open={installModalOpen}
+        onClose={() => setInstallModalOpen(false)}
+        canInstall={canInstall}
+        onInstall={promptInstall}
+        isIOS={isIOS}
+        offlineReady={offlineReady}
+      />
     </div>
   );
 }
