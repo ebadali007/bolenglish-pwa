@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BolEnglish">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="55%" stop-color="#0d9488" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+    <linearGradient id="bubble" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ecfdf5" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <circle cx="410" cy="112" r="46" fill="#fbbf24" opacity="0.92" />
+  <path
+    d="M116 144h240c35.3 0 64 28.7 64 64v108c0 35.3-28.7 64-64 64H224l-78 58c-8.2 6.1-20 0.2-20-10v-48h-10c-35.3 0-64-28.7-64-64V208c0-35.3 28.7-64 64-64z"
+    fill="url(#bubble)"
+  />
+  <text
+    x="236"
+    y="296"
+    text-anchor="middle"
+    font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif"
+    font-size="136"
+    font-weight="800"
+    letter-spacing="-6"
+    fill="#0f766e"
+  >BE</text>
+  <circle cx="348" cy="212" r="14" fill="#f59e0b" />
+</svg>

@@ -1,0 +1,23 @@
+{
+  "name": "bolenglish-pwa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-to-Fluent English Learning PWA for beginners with natural Roman Urdu explanations, grounded in SLA research.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.9",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "vite": "^6.1.0"
+  }
+}
