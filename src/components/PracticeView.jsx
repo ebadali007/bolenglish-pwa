@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Headphones,
@@ -69,11 +69,22 @@ export function PracticeView({ initialItemId }) {
 
   const builderPool = useMemo(() => {
     if (mode !== 'builder' || !item) return [];
-    return shuffleStable(
-      [...item.correctWords, ...(item.cleanDistractors || [])],
-      item.id
-    );
+    const baseWords = Array.isArray(item.words) ? item.words : [];
+    const extra = Array.isArray(item.distractors) ? item.distractors : [];
+    return shuffleStable([...baseWords, ...extra], item.id);
   }, [mode, item]);
+
+  useEffect(() => {
+    if (initialItemId && MODES.some((m) => m.id === initialItemId)) {
+      setMode(initialItemId);
+      setIndex(0);
+      setScore(0);
+      setFinished(false);
+      setPickedTiles([]);
+      setPickedAnswer(null);
+      setChecked(null);
+    }
+  }, [initialItemId]);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -103,12 +114,22 @@ export function PracticeView({ initialItemId }) {
 
   const handleCheckBuilder = () => {
     if (checked) return;
+    const expected = (item.words || []).join(' ');
     const ok =
       pickedTiles.map((t) => t.word).join(' ').toLowerCase() ===
-      item.correctWords.join(' ').toLowerCase();
+      expected.toLowerCase();
     setChecked({ ok });
     if (ok) setScore((s) => s + 1);
     recordQuizAnswer(ok);
+  };
+
+  const formatFilledBlank = (sentence, answer) => {
+    if (!sentence) return '';
+    if (!answer) return sentence;
+    if (answer.startsWith('(')) {
+      return sentence.replace(/\s*___\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    return sentence.replace('___', answer);
   };
 
   const handlePickOption = (val, isCorrect) => {
@@ -288,13 +309,13 @@ export function PracticeView({ initialItemId }) {
                           ) : (
                             <>
                               <XCircle className="h-5 w-5 text-rose-600" />
-                              Sahi: “{item.correctWords.join(' ')}”
+                              Sahi: “{item.answer || (item.words || []).join(' ')}”
                             </>
                           )}
                         </div>
                         <p className="text-xs opacity-90">{item.whyUr}</p>
                       </div>
-                      <AudioButton text={item.correctWords.join(' ')} size="xs" iconOnly />
+                      <AudioButton text={item.answer || (item.words || []).join(' ')} size="xs" iconOnly />
                     </div>
                     <button
                       type="button"
@@ -373,14 +394,14 @@ export function PracticeView({ initialItemId }) {
                   <div className="space-y-1">
                     <div className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white leading-snug">
                       {checked
-                        ? item.sentence.replace('___', item.answer)
+                        ? formatFilledBlank(item.sentence, item.answer)
                         : item.sentence}
                     </div>
                     <p className="text-sm font-medium text-teal-700 dark:text-teal-400">
                       Hint: {item.urduHint}
                     </p>
                   </div>
-                  <AudioButton text={item.sentence.replace('___', item.answer)} size="xs" iconOnly />
+                  <AudioButton text={formatFilledBlank(item.sentence, item.answer)} size="xs" iconOnly />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   {item.options.map((opt) => {
