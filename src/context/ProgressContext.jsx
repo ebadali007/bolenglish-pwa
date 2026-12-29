@@ -18,14 +18,15 @@ function getYesterdayKey() {
 
 const DEFAULT_STATE = {
   streak: { count: 0, lastActiveDate: null },
+  xp: 0,
   completedLessons: [],
   vocab: {},
   quizStats: { totalAnswered: 0, totalCorrect: 0 },
   lastVisited: {
-    module: 'grammar',
-    itemId: 'alphabet-sounds',
-    title: 'Alphabet & Sounds',
-    subtitle: 'Day 1 — Zero se shuru karen',
+    module: 'tasks',
+    itemId: 'mission-1',
+    title: 'Mission 1: Salam Dua & Taaruf',
+    subtitle: 'Daily Task • 5 min',
   },
   theme: 'light',
 };
@@ -39,6 +40,7 @@ function loadInitialState() {
     return {
       ...DEFAULT_STATE,
       ...parsed,
+      xp: Number(parsed.xp) || 0,
       streak: { ...DEFAULT_STATE.streak, ...(parsed.streak || {}) },
       quizStats: { ...DEFAULT_STATE.quizStats, ...(parsed.quizStats || {}) },
       lastVisited: { ...DEFAULT_STATE.lastVisited, ...(parsed.lastVisited || {}) },
@@ -175,10 +177,21 @@ export function ProgressProvider({ children }) {
     setState((prev) => ({
       ...prev,
       streak: bumpStreak(prev.streak),
+      xp: prev.xp + (isCorrect ? 10 : 2),
       quizStats: {
         totalAnswered: prev.quizStats.totalAnswered + 1,
         totalCorrect: prev.quizStats.totalCorrect + (isCorrect ? 1 : 0),
       },
+    }));
+  }, []);
+
+  const addXp = useCallback((amount) => {
+    const safe = Number(amount) || 0;
+    if (safe <= 0) return;
+    setState((prev) => ({
+      ...prev,
+      streak: bumpStreak(prev.streak),
+      xp: prev.xp + safe,
     }));
   }, []);
 
@@ -257,6 +270,7 @@ export function ProgressProvider({ children }) {
       toggleVocabLearned,
       recordSrsResult,
       recordQuizAnswer,
+      addXp,
       setLastVisited,
       toggleTheme,
       resetProgress,
@@ -270,6 +284,7 @@ export function ProgressProvider({ children }) {
       toggleVocabLearned,
       recordSrsResult,
       recordQuizAnswer,
+      addXp,
       setLastVisited,
       toggleTheme,
       resetProgress,

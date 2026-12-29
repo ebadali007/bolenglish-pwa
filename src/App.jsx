@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppShell } from './components/layout/AppShell.jsx';
-import { Dashboard } from './components/Dashboard.jsx';
+import { TasksView } from './components/TasksView.jsx';
+import { PracticeView } from './components/PracticeView.jsx';
+import { SituationsView } from './components/SituationsView.jsx';
+import { LibraryView } from './components/LibraryView.jsx';
 import { RevisionCenter } from './components/RevisionCenter.jsx';
 import { GrammarModule } from './components/modules/GrammarModule.jsx';
 import { HelpingVerbsModule } from './components/modules/HelpingVerbsModule.jsx';
@@ -14,6 +17,11 @@ import { PronunciationModule } from './components/modules/PronunciationModule.js
 import { stopSpeaking } from './utils/speech.js';
 
 const VALID_MODULES = new Set([
+  'tasks',
+  'practice',
+  'stories',
+  'situations',
+  'library',
   'home',
   'grammar',
   'helping-verbs',
@@ -28,9 +36,10 @@ const VALID_MODULES = new Set([
 ]);
 
 function parseHash() {
-  if (typeof window === 'undefined') return 'home';
+  if (typeof window === 'undefined') return 'tasks';
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].trim().toLowerCase();
-  return VALID_MODULES.has(raw) ? raw : 'home';
+  if (!raw || raw === 'home') return 'tasks';
+  return VALID_MODULES.has(raw) ? raw : 'tasks';
 }
 
 export default function App() {
@@ -49,7 +58,8 @@ export default function App() {
   }, []);
 
   const handleNavigate = useCallback((moduleId, params = {}) => {
-    const target = VALID_MODULES.has(moduleId) ? moduleId : 'home';
+    const normalized = moduleId === 'home' ? 'tasks' : moduleId;
+    const target = VALID_MODULES.has(normalized) ? normalized : 'tasks';
     stopSpeaking();
     setRouteParams(params);
     setNavNonce((n) => n + 1);
@@ -65,6 +75,21 @@ export default function App() {
 
   const renderContent = () => {
     switch (activeModule) {
+      case 'practice':
+        return <PracticeView key={`practice-${navNonce}`} initialItemId={routeParams?.itemId} />;
+      case 'stories':
+      case 'reading':
+        return <ReadingModule key={`stories-${navNonce}`} initialItemId={routeParams?.itemId} />;
+      case 'situations':
+        return (
+          <SituationsView
+            key={`situations-${navNonce}`}
+            initialItemId={routeParams?.itemId}
+            onNavigate={handleNavigate}
+          />
+        );
+      case 'library':
+        return <LibraryView onNavigate={handleNavigate} />;
       case 'grammar':
         return <GrammarModule key={`grammar-${navNonce}`} initialItemId={routeParams?.itemId} />;
       case 'helping-verbs':
@@ -77,8 +102,6 @@ export default function App() {
         return <ConversationsModule key={`conv-${navNonce}`} initialItemId={routeParams?.itemId} />;
       case 'spelling':
         return <SpellingModule key={`spell-${navNonce}`} initialItemId={routeParams?.itemId} />;
-      case 'reading':
-        return <ReadingModule key={`read-${navNonce}`} initialItemId={routeParams?.itemId} />;
       case 'listening':
         return <ListeningModule key={`listen-${navNonce}`} initialItemId={routeParams?.itemId} />;
       case 'pronunciation':
@@ -91,9 +114,16 @@ export default function App() {
             onNavigate={handleNavigate}
           />
         );
+      case 'tasks':
       case 'home':
       default:
-        return <Dashboard onNavigate={handleNavigate} />;
+        return (
+          <TasksView
+            key={`tasks-${navNonce}`}
+            initialItemId={routeParams?.itemId}
+            onNavigate={handleNavigate}
+          />
+        );
     }
   };
 
